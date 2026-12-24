@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Read the first digit — HTTP status codes</title>
+  <meta name="description" content="Interactive HTTP status code guide for interviews: read the first digit, then the code. Voiceover and captions included." />
+  <meta property="og:title" content="Read the first digit — HTTP status codes" />
+  <meta property="og:description" content="2xx worked, 3xx moved, 4xx your request, 5xx the server. Click Play for the full walkthrough." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0c1220;
+      --panel: #141c2e;
+      --line: #2a3650;
+      --text: #f3efe6;
+      --muted: #9aa6bd;
+      --gold: #e8b84a;
+      --ok: #3ecf8e;
+      --redir: #6ea8fe;
+      --client: #f0a202;
+      --server: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #070b14;
+      color: var(--text);
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .viewport {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage {
+      width: 1080px;
+      height: 1350px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      overflow: hidden;
+      background: var(--bg);
+      transform-origin: center center;
+    }
+
+    .topbar {
+      position: absolute;
+      top: 48px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      z-index: 5;
+    }
+
+    .timer {
+      color: var(--muted);
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 120px 56px 360px;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h1 {
+      font-size: 78px;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-weight: 750;
+    }
+
+    h2 {
+      font-size: 54px;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 28px;
+    }
+
+    .lede {
+      margin-top: 28px;
+      font-size: 34px;
+      line-height: 1.35;
+      color: var(--muted);
+      max-width: 900px;
+    }
+
+    .hook-digits {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 56px;
+    }
+
+    .hook-digits div {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px;
+    }
+
+    .hook-digits b {
+      display: block;
+      font-size: 72px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .hook-digits span {
+      color: var(--muted);
+      font-size: 26px;
+    }
+
+    .kicker {
+      color: var(--gold);
+      font-size: 24px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 22px;
+    }
+
+    .rule-grid {
+      display: grid;
+      gap: 18px;
+      margin-top: 36px;
+    }
+
+    .rule {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 24px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 22px 26px;
+    }
+
+    .digit {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .rule strong {
+      display: block;
+      font-size: 32px;
+      margin-bottom: 4px;
+    }
+
+    .rule span {
+      color: var(--muted);
+      font-size: 24px;
+    }
+
+    .ok .digit, .ok h2 { color: var(--ok); }
+    .redir .digit, .redir h2 { color: var(--redir); }
+    .client .digit, .client h2 { color: var(--client); }
+    .server .digit, .server h2 { color: var(--server); }
+
+    .cards {
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px 26px;
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .code {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .card h3 {
+      font-size: 30px;
+      margin-bottom: 6px;
+    }
+
+    .card p, .example {
+      color: var(--muted);
+      font-size: 24px;
+      line-height: 1.35;
+    }
+
+    .example {
+      margin-top: 8px;
+      font-family: Consolas, "Courier New", monospace;
+      color: #d7deee;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin: 8px 0 22px;
+    }
+
+    .vs {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      min-height: 210px;
+    }
+
+    .vs .code { font-size: 64px; margin-bottom: 16px; }
+    .vs h3 { font-size: 32px; margin-bottom: 12px; }
+    .vs p { color: var(--muted); font-size: 26px; line-height: 1.35; }
+
+    .recap {
+      display: grid;
+      gap: 14px;
+    }
+
+    .recap-row {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 18px;
+      align-items: center;
+      background: var(--panel);
+      border-radius: 18px;
+      padding: 18px 22px;
+      border: 1px solid var(--line);
+    }
+
+    .recap-row b { font-size: 36px; }
+    .recap-row span { font-size: 28px; }
+
+    .exchange {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      bottom: 138px;
+      height: 214px;
+      z-index: 4;
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: 210px 1fr 210px;
+      align-items: end;
+      gap: 8px;
+    }
+
+    .device {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+    }
+
+    .device span {
+      color: var(--muted);
+      font-size: 20px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .laptop { width: 176px; }
+    .laptop-screen {
+      height: 112px;
+      border-radius: 14px 14px 6px 6px;
+      background: linear-gradient(180deg, #1c2d4a, #10192b);
+      border: 2px solid #9bb0d0;
+      padding: 10px 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .browser-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .browser-bar i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #5d6f8d;
+    }
+    .browser-bar i:first-child { background: #ff6b6b; }
+    .browser-bar i:nth-child(2) { background: #e8b84a; }
+    .browser-bar i:nth-child(3) { background: #3ecf8e; }
+    .screen-line {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(158, 184, 220, 0.35);
+      margin-bottom: 8px;
+    }
+    .screen-line.short { width: 62%; }
+    .laptop-base {
+      height: 14px;
+      margin: 0 -12px;
+      border-radius: 0 0 12px 12px;
+      background: linear-gradient(180deg, #c5d2e6, #8ea4c8);
+    }
+    .laptop-base::after {
+      content: "";
+      display: block;
+      width: 42px;
+      height: 4px;
+      margin: 5px auto 0;
+      border-radius: 99px;
+      background: #6d819f;
+    }
+
+    .rack {
+      width: 138px;
+      height: 156px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #2a3c5c, #162033);
+      border: 2px solid #9bb0d0;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .bay {
+      border-radius: 7px;
+      background: #0e1828;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+    .bay b {
+      width: 54px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(158, 184, 220, 0.28);
+    }
+    .bay em {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3ecf8e;
+      box-shadow: 0 0 10px rgba(62, 207, 142, 0.8);
+      animation: ledPulse 1.4s ease-in-out infinite;
+    }
+    .bay:nth-child(2) em { animation-delay: 0.2s; }
+    .bay:nth-child(3) em { animation-delay: 0.45s; }
+    .bay:nth-child(4) em { animation-delay: 0.7s; }
+    @keyframes ledPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .bay:nth-child(2) em { background: #e8b84a; box-shadow: 0 0 10px rgba(232, 184, 74, 0.8); }
+    .bay:nth-child(4) em { background: #6ea8fe; box-shadow: 0 0 10px rgba(110, 168, 254, 0.8); }
+
+    .lane-ui {
+      position: relative;
+      height: 120px;
+      margin-bottom: 36px;
+    }
+    .lane-ui::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 58px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--line);
+    }
+
+    .packet {
+      position: absolute;
+      top: 28px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 22px;
+      font-weight: 700;
+      background: rgba(20, 28, 46, 0.94);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .packet.req { color: var(--redir); }
+    .packet.res { color: var(--ok); }
+
+    .exchange.featured .laptop,
+    .exchange.featured .rack {
+      transform: scale(1.06);
+    }
+
+    .caption {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      bottom: 48px;
+      min-height: 78px;
+      font-size: 28px;
+      line-height: 1.3;
+      color: var(--text);
+      z-index: 5;
+    }
+
+    .progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 8px;
+      background: #1b2438;
+      z-index: 5;
+    }
+
+    .progress > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+    }
+
+    .controls {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .controls button {
+      border: 0;
+      background: #1d2740;
+      color: white;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    body.record .controls { display: none; }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <div class="stage" id="stage">
+      <div class="topbar">
+        <div class="timer" id="timer">0:00</div>
+      </div>
+
+      <section class="scene active" data-start="0">
+        <div class="kicker">Backend interviews</div>
+        <h1>Read the first digit.</h1>
+        <p class="lede">HTTP status codes look like trivia. The first number already tells you whose problem it is.</p>
+        <div class="hook-digits">
+          <div class="ok"><b>2</b><span>worked</span></div>
+          <div class="redir"><b>3</b><span>moved</span></div>
+          <div class="client"><b>4</b><span>your request</span></div>
+          <div class="server"><b>5</b><span>the server</span></div>
+        </div>
+      </section>
+
+      <section class="scene" data-start="15">
+        <div class="kicker">The only map you need</div>
+        <h2>Four families. Four owners.</h2>
+        <div class="rule-grid">
+          <div class="rule ok"><div class="digit">2</div><div><strong>It worked</strong><span>Use the response.</span></div></div>
+          <div class="rule redir"><div class="digit">3</div><div><strong>Look elsewhere</strong><span>Redirect or reuse cache.</span></div></div>
+          <div class="rule client"><div class="digit">4</div><div><strong>Fix the request</strong><span>The caller sent the problem.</span></div></div>
+          <div class="rule server"><div class="digit">5</div><div><strong>The server failed</strong><span>Retry later, then escalate.</span></div></div>
+        </div>
+      </section>
+
+      <section class="scene" data-start="36">
+        <div class="kicker">How HTTP works</div>
+        <h2>Client asks. Server answers.</h2>
+        <p class="lede">The request leaves your app. The status code is the server’s one-line reply.</p>
+      </section>
+
+      <section class="scene ok" data-start="47">
+        <div class="kicker">2xx success</div>
+        <h2>The work is done.</h2>
+        <div class="cards">
+          <div class="card"><div class="code">200</div><div><h3>OK</h3><p>The request succeeded. Read the body.</p><div class="example">GET /invoices/1842</div></div></div>
+          <div class="card"><div class="code">201</div><div><h3>Created</h3><p>A new resource exists. Return its URL.</p><div class="example">POST /invoices</div></div></div>
+          <div class="card"><div class="code">204</div><div><h3>No Content</h3><p>Success, with nothing to send back.</p><div class="example">DELETE /sessions/current</div></div></div>
+        </div>
+      </section>
+
+      <section class="scene redir" data-start="66">
+        <div class="kicker">3xx look elsewhere</div>
+        <h2>Do not treat this as failure.</h2>
+        <div class="cards">
+          <div class="card"><div class="code">301</div><div><h3>Moved Permanently</h3><p>Update the stored URL. The old one is retired.</p><div class="example">GET /v1/orders → /v2/orders</div></div></div>
+          <div class="card"><div class="code">304</div><div><h3>Not Modified</h3><p>The cached copy is still valid. Skip the download.</p><div class="example">GET /assets/app.css + ETag</div></div></div>
+        </div>
+      </section>
+
+      <section class="scene client" data-start="82">
+        <div class="kicker">4xx your request</div>
+        <h2>Say 401 vs 403 out loud.</h2>
+        <div class="split">
+          <div class="vs">
+            <div class="code">401</div>
+            <h3>Who are you?</h3>
+            <p>Login is missing or invalid. Authenticate, then retry.</p>
+          </div>
+          <div class="vs">
+            <div class="code">403</div>
+            <h3>I know you. No.</h3>
+            <p>You are logged in, but this action is not allowed.</p>
+          </div>
+        </div>
+        <div class="cards">
+          <div class="card"><div class="code">404</div><div><h3>Not Found</h3><p>That resource is not here. Check the ID.</p></div></div>
+          <div class="card"><div class="code">409</div><div><h3>Conflict</h3><p>The change clashes with current state. Last seat already booked.</p></div></div>
+          <div class="card"><div class="code">429</div><div><h3>Too Many Requests</h3><p>Wait for Retry-After, then try again.</p></div></div>
+        </div>
+      </section>
+
+      <section class="scene server" data-start="117">
+        <div class="kicker">5xx the server</div>
+        <h2>The caller did their job.</h2>
+        <div class="cards">
+          <div class="card"><div class="code">500</div><div><h3>Internal Server Error</h3><p>Unexpected bug. Log it. Do not blame the client.</p></div></div>
+          <div class="card"><div class="code">502</div><div><h3>Bad Gateway</h3><p>An upstream service returned a broken reply.</p></div></div>
+          <div class="card"><div class="code">503</div><div><h3>Service Unavailable</h3><p>Temporarily down or overloaded. Retry later.</p></div></div>
+          <div class="card"><div class="code">504</div><div><h3>Gateway Timeout</h3><p>The upstream service did not answer in time.</p></div></div>
+        </div>
+      </section>
+
+      <section class="scene" data-start="144">
+        <div class="kicker">Save this</div>
+        <h2>First digit, then the code.</h2>
+        <div class="recap">
+          <div class="recap-row ok"><b>2xx</b><span>200 OK · 201 Created · 204 No Content</span></div>
+          <div class="recap-row redir"><b>3xx</b><span>301 Moved · 304 Use cache</span></div>
+          <div class="recap-row client"><b>4xx</b><span>401 login · 403 permission · 404 missing · 409 conflict · 429 limit</span></div>
+          <div class="recap-row server"><b>5xx</b><span>500 bug · 502 bad upstream · 503 later · 504 timeout</span></div>
+        </div>
+        <p class="lede">If you remember one pair: 401 is identity. 403 is permission.</p>
+      </section>
+
+      <div class="exchange" id="exchange">
+        <div class="device">
+          <div class="laptop">
+            <div class="laptop-screen">
+              <div class="browser-bar"><i></i><i></i><i></i></div>
+              <div class="screen-line"></div>
+              <div class="screen-line short"></div>
+            </div>
+            <div class="laptop-base"></div>
+          </div>
+          <span>Client</span>
+        </div>
+        <div class="lane-ui">
+          <div class="packet req" id="reqPacket">GET /invoices</div>
+          <div class="packet res" id="resPacket">200 OK</div>
+        </div>
+        <div class="device">
+          <div class="rack">
+            <div class="bay"><b></b><em></em></div>
+            <div class="bay"><b></b><em></em></div>
+            <div class="bay"><b></b><em></em></div>
+            <div class="bay"><b></b><em></em></div>
+          </div>
+          <span>Server</span>
+        </div>
+      </div>
+      <div class="caption" id="caption">Read the first digit. HTTP status codes look like trivia, but the fir…</div>
+      <div class="progress"><i id="bar"></i></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="replayBtn" type="button">Replay</button>
+  </div>
+
+  <script>
+    const DURATION = 180;
+    const scenes = [...document.querySelectorAll(".scene")];
+    const captionEl = document.getElementById("caption");
+    const bar = document.getElementById("bar");
+    const timer = document.getElementById("timer");
+    const stage = document.getElementById("stage");
+    const replayBtn = document.getElementById("replayBtn");
+
+    const captions = [
+      [0, "Read the first digit. HTTP status codes look like trivia, but the fir…"],
+      [14.73, "The only map you need: four families, four owners. Two: it worked, us…"],
+      [36.1, "How HTTP works: client asks, server answers. The request leaves your…"],
+      [47.49, "Two-xx success, the work is done. Two hundred OK: the request succeed…"],
+      [65.53, "Three-xx, look elsewhere, not failure. Three oh one Moved Permanently…"],
+      [81.7, "Four-xx, your request. Say four oh one versus four oh three out loud.…"],
+      [101.47, "Four oh four Not Found: that resource is not here, check the ID. Four…"],
+      [116.96, "Five-xx, the server. The caller did their job. Five hundred Internal…"],
+      [143.83, "Save this recap: first digit, then the code. Two-xx: two hundred, two…"]
+    ];
+
+    let start = performance.now();
+    let pausedAt = 0;
+    let playing = true;
+    let audioUnlocked = false;
+
+    const voice = {
+      ctx: null,
+      manifest: null,
+      buffers: new Map(),
+      activeSource: null,
+      activeSegId: null,
+      finishedSegs: new Set(),
+      ready: false,
+
+      async load() {
+        const manifest = await fetch("audio/narration.json").then((r) => {
+          if (!r.ok) throw new Error("narration.json missing");
+          return r.json();
+        });
+        this.manifest = manifest;
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        await Promise.all(
+          manifest.segments.map(async (seg) => {
+            const res = await fetch(seg.file);
+            const raw = await res.arrayBuffer();
+            this.buffers.set(seg.id, await this.ctx.decodeAudioData(raw));
+          })
+        );
+        this.ready = true;
+      },
+
+      unlock() {
+        if (!this.ctx) return Promise.resolve();
+        return this.ctx.state === "suspended" ? this.ctx.resume() : Promise.resolve();
+      },
+
+      resetSession() {
+        this.stop();
+        this.finishedSegs.clear();
+      },
+
+      stop() {
+        if (this.activeSource) {
+          try {
+            this.activeSource.stop();
+          } catch (_) {}
+          this.activeSource = null;
+        }
+        this.activeSegId = null;
+      },
+
+      segmentAt(t) {
+        let found = this.manifest.segments[0];
+        for (const seg of this.manifest.segments) {
+          if (t >= seg.start) found = seg;
+        }
+        return found;
+      },
+
+      tick(t, isPlaying) {
+        if (!this.ready) return;
+        if (!isPlaying) {
+          if (this.activeSource) this.stop();
+          return;
+        }
+
+        const seg = this.segmentAt(t);
+        const offset = Math.max(0, t - seg.start);
+        const buffer = this.buffers.get(seg.id);
+        const slotLeft = seg.end - t;
+        if (!buffer || slotLeft <= 0.05) {
+          if (this.activeSegId === seg.id) this.stop();
+          return;
+        }
+
+        const remainInBuffer = buffer.duration - offset;
+        if (remainInBuffer <= 0.05 || this.finishedSegs.has(seg.id)) {
+          if (this.activeSegId === seg.id) this.stop();
+          if (remainInBuffer <= 0.05) this.finishedSegs.add(seg.id);
+          return;
+        }
+
+        const playDuration = Math.min(remainInBuffer, slotLeft);
+        if (this.activeSegId === seg.id && this.activeSource) return;
+
+        this.stop();
+        this.activeSegId = seg.id;
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(this.ctx.destination);
+        source.start(0, offset, playDuration);
+        this.activeSource = source;
+        source.onended = () => {
+          if (this.activeSource === source) {
+            this.activeSource = null;
+            this.activeSegId = null;
+            this.finishedSegs.add(seg.id);
+          }
+        };
+      },
+    };
+
+    window.voice = voice;
+    const voiceReady = voice.load().catch((err) => {
+      console.warn("Voiceover unavailable:", err);
+      return false;
+    });
+
+    async function ensureVoiceReady() {
+      await voice.unlock();
+      const ok = await voiceReady;
+      return ok !== false && voice.ready;
+    }
+
+    async function unlockAudio() {
+      if (!(await ensureVoiceReady())) return false;
+      await voice.unlock();
+      audioUnlocked = voice.ctx?.state === "running";
+      return audioUnlocked;
+    }
+
+    async function startReplay() {
+      await unlockAudio();
+      pausedAt = 0;
+      start = performance.now();
+      playing = true;
+      voice.resetSession();
+    }
+
+    function onFirstGesture() {
+      unlockAudio();
+    }
+
+    if (new URLSearchParams(location.search).has("record")) {
+      document.body.classList.add("record");
+    }
+
+    function fit() {
+      const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1350);
+      stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    }
+
+    const reqPacket = document.getElementById("reqPacket");
+    const resPacket = document.getElementById("resPacket");
+    const exchangeEl = document.getElementById("exchange");
+
+    function statusForTime(t) {
+      if (t < 47) return { code: "200", label: "OK", tone: "ok" };
+      if (t < 50) return { code: "200", label: "OK", tone: "ok" };
+      if (t < 53) return { code: "201", label: "Created", tone: "ok" };
+      if (t < 66) return { code: "204", label: "No Content", tone: "ok" };
+      if (t < 70) return { code: "301", label: "Moved", tone: "redir" };
+      if (t < 82) return { code: "304", label: "Cached", tone: "redir" };
+      if (t < 86) return { code: "401", label: "Login", tone: "client" };
+      if (t < 101) return { code: "403", label: "Denied", tone: "client" };
+      if (t < 104) return { code: "404", label: "Missing", tone: "client" };
+      if (t < 117) return { code: "429", label: "Slow down", tone: "client" };
+      if (t < 120) return { code: "500", label: "Bug", tone: "server" };
+      if (t < 123) return { code: "502", label: "Bad gateway", tone: "server" };
+      if (t < 143) return { code: "504", label: "Timeout", tone: "server" };
+      return { code: "200", label: "OK", tone: "ok" };
+    }
+
+    function updateExchange(t) {
+      exchangeEl.classList.toggle("featured", t >= 36 && t < 47);
+      const cycle = t % 2.8;
+      const status = statusForTime(t);
+      resPacket.textContent = `${status.code} ${status.label}`;
+      resPacket.style.color = status.tone === "ok" ? "#3ecf8e" : status.tone === "redir" ? "#6ea8fe" : status.tone === "client" ? "#f0a202" : "#ff6b6b";
+      if (cycle < 1.15) {
+        const p = cycle / 1.15;
+        reqPacket.style.opacity = "1";
+        resPacket.style.opacity = "0";
+        reqPacket.style.left = `${8 + p * 62}%`;
+      } else if (cycle < 1.4) {
+        reqPacket.style.opacity = "0";
+        resPacket.style.opacity = "0";
+      } else {
+        const p = (cycle - 1.4) / 1.4;
+        reqPacket.style.opacity = "0";
+        resPacket.style.opacity = "1";
+        resPacket.style.left = `${70 - p * 62}%`;
+      }
+    }
+
+    function currentTime() {
+      if (!playing) return pausedAt;
+      return Math.min(DURATION, (performance.now() - start) / 1000);
+    }
+
+    function render() {
+      const t = currentTime();
+      let active = scenes[0];
+      for (const scene of scenes) {
+        if (t >= Number(scene.dataset.start)) active = scene;
+      }
+      scenes.forEach((scene) => scene.classList.toggle("active", scene === active));
+
+      let line = captions[0][1];
+      for (const [at, text] of captions) {
+        if (t >= at) line = text;
+      }
+      captionEl.textContent = line;
+      bar.style.width = `${(t / DURATION) * 100}%`;
+      const secs = Math.floor(t);
+      timer.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+      updateExchange(t);
+      voice.tick(t, playing && audioUnlocked);
+
+      if (t >= DURATION && playing) {
+        playing = false;
+        pausedAt = DURATION;
+        voice.stop();
+      }
+      requestAnimationFrame(render);
+    }
+
+    replayBtn.addEventListener("click", () => {
+      startReplay();
+    });
+
+    document.addEventListener("pointerdown", onFirstGesture, { once: true });
+    document.addEventListener("keydown", onFirstGesture, { once: true });
+
+    voiceReady.then(() => unlockAudio());
+
+    window.__audioUnlocked = () => audioUnlocked;
+
+    window.__seek = (time) => {
+      pausedAt = Math.max(0, Math.min(DURATION, time));
+      playing = false;
+      voice.resetSession();
+    };
+
+    window.addEventListener("resize", fit);
+    fit();
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+{
+  "voice": "en-US-ChristopherNeural",
+  "speakingRate": "+0%",
+  "engine": "edge_tts (python)",
+  "generatedAt": "2026-12-24T10:09:58.043Z",
+  "duration": 180,
+  "sceneGap": 0.35,
+  "segments": [
+    {
+      "id": "seg-00",
+      "scene": "hook",
+      "start": 0,
+      "end": 14.38,
+      "text": "Read the first digit. HTTP status codes look like trivia, but the first number already tells you whose problem it is. Two means worked, three moved, four is your request, five is the server.",
+      "file": "audio/seg-00.mp3",
+      "duration": 14.38
+    },
+    {
+      "id": "seg-01",
+      "scene": "rules",
+      "start": 14.73,
+      "end": 35.75,
+      "text": "The only map you need: four families, four owners. Two: it worked, use the response. Three: look elsewhere, redirect or reuse cache. Four: fix the request, the caller sent the problem. Five: the server failed, retry later, then escalate.",
+      "file": "audio/seg-01.mp3",
+      "duration": 21.02
+    },
+    {
+      "id": "seg-02",
+      "scene": "exchange",
+      "start": 36.1,
+      "end": 47.14,
+      "text": "How HTTP works: client asks, server answers. The request leaves your app. The status code is the server's one-line reply.",
+      "file": "audio/seg-02.mp3",
+      "duration": 11.04
+    },
+    {
+      "id": "seg-03",
+      "scene": "2xx",
+      "start": 47.49,
+      "end": 65.18,
+      "text": "Two-xx success, the work is done. Two hundred OK: the request succeeded, read the body. Two oh one Created: a new resource exists, return its URL. Two oh four No Content: success with nothing to send back.",
+      "file": "audio/seg-03.mp3",
+      "duration": 17.69
+    },
+    {
+      "id": "seg-04",
+      "scene": "3xx",
+      "start": 65.53,
+      "end": 81.35,
+      "text": "Three-xx, look elsewhere, not failure. Three oh one Moved Permanently: update the stored URL, the old one is retired. Three oh four Not Modified: the cached copy is still valid, skip the download.",
+      "file": "audio/seg-04.mp3",
+      "duration": 15.82
+    },
+    {
+      "id": "seg-05",
+      "scene": "4xx-auth",
+      "start": 81.7,
+      "end": 101.12,
+      "text": "Four-xx, your request. Say four oh one versus four oh three out loud. Four oh one, who are you: login is missing or invalid, authenticate then retry. Four oh three, I know you, no: you are logged in, but this action is not allowed.",
+      "file": "audio/seg-05.mp3",
+      "duration": 19.42
+    },
+    {
+      "id": "seg-06",
+      "scene": "4xx-more",
+      "start": 101.47,
+      "end": 116.61,
+      "text": "Four oh four Not Found: that resource is not here, check the ID. Four oh nine Conflict: the change clashes with current state. Four twenty-nine Too Many Requests: wait for Retry-After, then try again.",
+      "file": "audio/seg-06.mp3",
+      "duration": 15.14
+    },
+    {
+      "id": "seg-07",
+      "scene": "5xx",
+      "start": 116.96,
+      "end": 143.48,
+      "text": "Five-xx, the server. The caller did their job. Five hundred Internal Server Error: unexpected bug, log it, do not blame the client. Five oh two Bad Gateway: upstream returned a broken reply. Five oh three Service Unavailable: down or overloaded, retry later. Five oh four Gateway Timeout: upstream did not answer in time.",
+      "file": "audio/seg-07.mp3",
+      "duration": 26.52
+    },
+    {
+      "id": "seg-08",
+      "scene": "recap",
+      "start": 143.83,
+      "end": 179.45,
+      "text": "Save this recap: first digit, then the code. Two-xx: two hundred, two oh one, two oh four. Three-xx: three oh one and three oh four. Four-xx: four oh one login, four oh three permission, four oh four missing, four oh nine conflict, four twenty-nine limit. Five-xx: five hundred bug, five oh two upstream, five oh three later, five oh four timeout. Remember: four oh one is identity, four oh three is permission.",
+      "file": "audio/seg-08.mp3",
+      "duration": 35.62
+    }
+  ],
+  "sceneStarts": {
+    "hook": 0,
+    "rules": 14.73,
+    "exchange": 36.1,
+    "2xx": 47.49,
+    "3xx": 65.53,
+    "4xx-auth": 81.7,
+    "4xx-more": 101.47,
+    "5xx": 116.96,
+    "recap": 143.83
+  }
+}
