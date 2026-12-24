@@ -8,6 +8,16 @@
   <meta property="og:title" content="Read the first digit — HTTP status codes" />
   <meta property="og:description" content="2xx worked, 3xx moved, 4xx your request, 5xx the server. Click Play for the full walkthrough." />
   <meta property="og:type" content="website" />
+  <link rel="preload" href="audio/narration.json" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-00.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-01.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-02.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-03.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-04.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-05.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-06.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-07.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-08.mp3" as="fetch" crossorigin />
   <style>
     :root {
       --bg: #0c1220;
@@ -458,9 +468,24 @@
     }
 
     body.record .controls { display: none; }
+
+    .loader {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(7, 11, 20, 0.72);
+      z-index: 12;
+      color: var(--text);
+      font-size: 28px;
+      letter-spacing: 0.04em;
+    }
+
+    body.loading .loader { display: grid; }
+    body.loading .controls { pointer-events: none; opacity: 0.45; }
   </style>
 </head>
-<body>
+<body class="loading">
   <div class="viewport">
     <div class="stage" id="stage">
       <div class="topbar">
@@ -588,6 +613,7 @@
       </div>
       <div class="caption" id="caption">Read the first digit. HTTP status codes look like trivia, but the fir…</div>
       <div class="progress"><i id="bar"></i></div>
+      <div class="loader" id="loader" role="status" aria-live="polite">Loading narration…</div>
     </div>
   </div>
 
@@ -616,9 +642,9 @@
       [143.83, "Save this recap: first digit, then the code. Two-xx: two hundred, two…"]
     ];
 
-    let start = performance.now();
+    let start = 0;
     let pausedAt = 0;
-    let playing = true;
+    let playing = false;
     let audioUnlocked = false;
 
     const voice = {
@@ -640,8 +666,9 @@
         await Promise.all(
           manifest.segments.map(async (seg) => {
             const res = await fetch(seg.file);
+            if (!res.ok) throw new Error(`${seg.file} missing`);
             const raw = await res.arrayBuffer();
-            this.buffers.set(seg.id, await this.ctx.decodeAudioData(raw));
+            this.buffers.set(seg.id, await this.ctx.decodeAudioData(raw.slice(0)));
           })
         );
         this.ready = true;
@@ -719,6 +746,7 @@
     };
 
     window.voice = voice;
+    const loaderEl = document.getElementById("loader");
     const voiceReady = voice.load().catch((err) => {
       console.warn("Voiceover unavailable:", err);
       return false;
@@ -737,12 +765,25 @@
       return audioUnlocked;
     }
 
-    async function startReplay() {
-      await unlockAudio();
+    function beginPlayback() {
       pausedAt = 0;
       start = performance.now();
       playing = true;
       voice.resetSession();
+    }
+
+    async function startReplay() {
+      await voiceReady;
+      await unlockAudio();
+      beginPlayback();
+    }
+
+    async function startWhenReady() {
+      await voiceReady;
+      document.body.classList.remove("loading");
+      loaderEl.hidden = true;
+      await unlockAudio();
+      beginPlayback();
     }
 
     function onFirstGesture() {
@@ -840,9 +881,8 @@
     document.addEventListener("pointerdown", onFirstGesture, { once: true });
     document.addEventListener("keydown", onFirstGesture, { once: true });
 
-    voiceReady.then(() => unlockAudio());
-
     window.__audioUnlocked = () => audioUnlocked;
+    window.__voiceReady = voiceReady;
 
     window.__seek = (time) => {
       pausedAt = Math.max(0, Math.min(DURATION, time));
@@ -853,6 +893,7 @@
     window.addEventListener("resize", fit);
     fit();
     render();
+    startWhenReady();
   </script>
 </body>
 </html>

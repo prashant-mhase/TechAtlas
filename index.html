@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TechAtlas — Learn, build, and share</title>
+  <meta name="description" content="A public knowledge hub documenting a journey through software engineering, AI, system design, cloud, DevOps, architecture, and beyond." />
+  <meta property="og:title" content="TechAtlas — Learn, build, and share" />
+  <meta property="og:description" content="Notes, experiments, and maps of modern technology. Start with HTTP status codes." />
+  <meta property="og:type" content="website" />
+  <link rel="canonical" href="https://prashant-mhase.github.io/TechAtlas/" />
+  <style>
+    :root {
+      --bg: #0c1220;
+      --bg-deep: #070b14;
+      --panel: #141c2e;
+      --panel-2: #18233a;
+      --line: #2a3650;
+      --text: #f3efe6;
+      --muted: #9aa6bd;
+      --gold: #e8b84a;
+      --ok: #3ecf8e;
+      --redir: #6ea8fe;
+      --client: #f0a202;
+      --server: #ff6b6b;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 88px;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(1200px 600px at 12% -10%, rgba(232, 184, 74, 0.12), transparent 55%),
+        radial-gradient(900px 500px at 100% 8%, rgba(110, 168, 254, 0.1), transparent 50%),
+        var(--bg-deep);
+      color: var(--text);
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    a { color: inherit; }
+
+    .skip {
+      position: absolute;
+      left: 16px;
+      top: -48px;
+      background: var(--gold);
+      color: #1a1408;
+      padding: 8px 12px;
+      border-radius: 8px;
+      z-index: 20;
+      font-weight: 700;
+    }
+
+    .skip:focus { top: 16px; }
+
+    .wrap {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(16px);
+      background: rgba(7, 11, 20, 0.78);
+      border-bottom: 1px solid rgba(42, 54, 80, 0.8);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 72px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      font-size: 20px;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background:
+        linear-gradient(135deg, rgba(232, 184, 74, 0.95), rgba(232, 184, 74, 0.35)),
+        var(--panel);
+      display: grid;
+      place-items: center;
+      color: #1a1408;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    nav ul {
+      display: flex;
+      gap: 8px;
+      list-style: none;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    nav a:hover,
+    nav a:focus-visible {
+      color: var(--text);
+      background: var(--panel);
+      outline: none;
+    }
+
+    .hero {
+      padding: 84px 0 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: end;
+    }
+
+    .kicker {
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(44px, 7vw, 78px);
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+      font-weight: 750;
+      max-width: 11ch;
+    }
+
+    .lede {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 20px;
+      max-width: 42ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: #1a1408;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--line);
+      background: rgba(20, 28, 46, 0.7);
+      color: var(--text);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .atlas-card {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .atlas-card header,
+    .atlas-card .meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .grid-map {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .cell {
+      min-height: 86px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(12, 18, 32, 0.7);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cell b {
+      font-size: 13px;
+      letter-spacing: -0.02em;
+    }
+
+    .cell span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    a.cell {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    a.cell:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .cell.live {
+      border-color: rgba(232, 184, 74, 0.55);
+      background: rgba(232, 184, 74, 0.08);
+    }
+
+    .cell.live span { color: var(--gold); }
+
+    section { padding: 28px 0 56px; }
+
+    h2 {
+      font-size: clamp(28px, 4vw, 40px);
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+
+    .section-copy {
+      color: var(--muted);
+      max-width: 58ch;
+      margin-bottom: 28px;
+    }
+
+    .feature {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 0;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      text-decoration: none;
+      box-shadow: var(--shadow);
+    }
+
+    .feature:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .feature-copy { padding: 36px; }
+
+    .feature-copy p { color: var(--muted); margin-top: 12px; max-width: 42ch; }
+
+    .feature-copy .go {
+      display: inline-block;
+      margin-top: 24px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .digits {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 24px;
+      background: #10182a;
+      border-left: 1px solid var(--line);
+    }
+
+    .digits div {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .digits b {
+      display: block;
+      font-size: 42px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .digits span { color: var(--muted); font-size: 14px; }
+    .ok b { color: var(--ok); }
+    .redir b { color: var(--redir); }
+    .client b { color: var(--client); }
+    .server b { color: var(--server); }
+
+    .topics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .topic {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px;
+      min-height: 148px;
+    }
+
+    .topic strong {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .topic p { color: var(--muted); font-size: 15px; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    footer a { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .hero,
+      .feature,
+      .topics { grid-template-columns: 1fr; }
+
+      .digits { border-left: 0; border-top: 1px solid var(--line); }
+
+      h1 { max-width: none; }
+
+      .hero { padding-top: 48px; }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { width: min(1120px, calc(100% - 28px)); }
+      nav ul { gap: 0; }
+      .grid-map { grid-template-columns: 1fr 1fr; }
+      .feature-copy { padding: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="./">
+        <span class="mark" aria-hidden="true">TA</span>
+        TechAtlas
+      </a>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="#notes">Notes</a></li>
+          <li><a href="#topics">Topics</a></li>
+          <li><a href="https://github.com/prashant-mhase/TechAtlas">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap hero">
+      <div>
+        <p class="kicker">Public knowledge hub</p>
+        <h1>Map the stack. Keep the notes.</h1>
+        <p class="lede">A public record of learning, exploring, and experimenting with modern technologies — software engineering, AI, system design, cloud, DevOps, architecture, and beyond.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="http-status-codes/">Open the first note</a>
+          <a class="btn btn-ghost" href="https://github.com/prashant-mhase/TechAtlas">View the repository</a>
+        </div>
+      </div>
+      <aside class="atlas-card" aria-label="Atlas overview">
+        <div class="meta">
+          <span>Atlas</span>
+          <span>1 live note</span>
+        </div>
+        <div class="grid-map">
+          <a class="cell live" href="http-status-codes/"><b>HTTP</b><span>Status codes</span></a>
+          <div class="cell"><b>Systems</b><span>Design notes</span></div>
+          <div class="cell"><b>Cloud</b><span>Ops and infra</span></div>
+          <div class="cell"><b>AI</b><span>Models and tools</span></div>
+          <div class="cell"><b>DevOps</b><span>Delivery paths</span></div>
+          <div class="cell"><b>Arch</b><span>Patterns</span></div>
+        </div>
+      </aside>
+    </div>
+
+    <section id="notes" class="wrap">
+      <p class="kicker">Published notes</p>
+      <h2>Start with the first digit.</h2>
+      <p class="section-copy">Each note is a self-contained walkthrough. The first one is an interactive HTTP status code guide with voiceover and captions.</p>
+      <a class="feature" href="http-status-codes/">
+        <div class="feature-copy">
+          <p class="kicker">Backend interviews · 3 min</p>
+          <h2>Read the first digit.</h2>
+          <p>HTTP status codes look like trivia. The first number already tells you whose problem it is: 2xx worked, 3xx moved, 4xx your request, 5xx the server.</p>
+          <span class="go">Open the walkthrough →</span>
+        </div>
+        <div class="digits" aria-hidden="true">
+          <div class="ok"><b>2</b><span>worked</span></div>
+          <div class="redir"><b>3</b><span>moved</span></div>
+          <div class="client"><b>4</b><span>your request</span></div>
+          <div class="server"><b>5</b><span>the server</span></div>
+        </div>
+      </a>
+    </section>
+
+    <section id="topics" class="wrap">
+      <p class="kicker">Coverage</p>
+      <h2>The atlas, by region.</h2>
+      <p class="section-copy">Learn, build, and share across the areas this hub is built to document.</p>
+      <div class="topics">
+        <article class="topic">
+          <strong>Software engineering</strong>
+          <p>Languages, APIs, testing, and the habits that keep systems readable.</p>
+        </article>
+        <article class="topic">
+          <strong>AI</strong>
+          <p>Models, tooling, and practical experiments with modern machine intelligence.</p>
+        </article>
+        <article class="topic">
+          <strong>System design</strong>
+          <p>How services talk, fail, scale, and stay understandable under load.</p>
+        </article>
+        <article class="topic">
+          <strong>Cloud</strong>
+          <p>Compute, storage, networking, and the tradeoffs of running software elsewhere.</p>
+        </article>
+        <article class="topic">
+          <strong>DevOps</strong>
+          <p>Delivery pipelines, observability, and the path from commit to production.</p>
+        </article>
+        <article class="topic">
+          <strong>Architecture</strong>
+          <p>Boundaries, patterns, and decisions that still make sense a year later.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <p>TechAtlas · Learn, build, and share.</p>
+      <p><a href="https://github.com/prashant-mhase/TechAtlas">github.com/prashant-mhase/TechAtlas</a></p>
+    </div>
+  </footer>
+</body>
+</html>
