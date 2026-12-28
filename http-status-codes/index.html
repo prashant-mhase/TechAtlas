@@ -697,35 +697,54 @@
       finishedSegs: new Set(),
       ready: false,
 
+      ensureContext() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return this.ctx;
+      },
+
+      decode(raw) {
+        const Decoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const decoder = new Decoder(1, 1, 44100);
+        return decoder.decodeAudioData(raw.slice(0));
+      },
+
       async load() {
         const manifest = await fetch("audio/narration.json").then((r) => {
           if (!r.ok) throw new Error("narration.json missing");
           return r.json();
         });
         this.manifest = manifest;
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         await Promise.all(
           manifest.segments.map(async (seg) => {
             const res = await fetch(seg.file);
             if (!res.ok) throw new Error(`${seg.file} missing`);
             const raw = await res.arrayBuffer();
-            this.buffers.set(seg.id, await this.ctx.decodeAudioData(raw.slice(0)));
+            this.buffers.set(seg.id, await this.decode(raw));
           })
         );
         this.ready = true;
       },
 
       unlock() {
-        if (!this.ctx) return Promise.resolve();
-        const resumePromise = this.ctx.state === "running" ? Promise.resolve() : this.ctx.resume();
+        const ctx = this.ensureContext();
+        const resumePromise = ctx.state === "running" ? Promise.resolve() : ctx.resume();
         try {
-          const silent = this.ctx.createBuffer(1, 1, 22050);
-          const source = this.ctx.createBufferSource();
+          const silent = ctx.createBuffer(1, 1, 22050);
+          const source = ctx.createBufferSource();
           source.buffer = silent;
-          source.connect(this.ctx.destination);
+          source.connect(ctx.destination);
           source.start(0);
         } catch (_) {}
-        return resumePromise;
+        return Promise.resolve(resumePromise);
+      },
+
+      unlockSoon() {
+        return Promise.race([
+          this.unlock().catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 300)),
+        ]);
       },
 
       resetSession() {
@@ -827,7 +846,10 @@
     async function unlockAudio() {
       const ok = await voiceReady;
       if (ok === false || !voice.ready) return false;
-      await voice.unlock();
+      voice.ensureContext();
+      if (voice.ctx.state !== "running") {
+        await voice.unlockSoon();
+      }
       audioUnlocked = voice.ctx?.state === "running";
       return audioUnlocked;
     }
@@ -847,6 +869,10 @@
         await voiceReady;
         await unlocking;
         if (!audioUnlocked) await unlockFromGesture();
+        if (!audioUnlocked) {
+          showPlayGate();
+          return;
+        }
         hideGate();
         beginPlayback();
       } finally {
@@ -882,8 +908,9 @@
         beginPlayback();
         return;
       }
-      const unlocked = await unlockAudio();
-      if (unlocked) {
+      await voice.unlockSoon();
+      if (voice.ctx.state === "running") {
+        audioUnlocked = true;
         hideGate();
         beginPlayback();
       } else {
