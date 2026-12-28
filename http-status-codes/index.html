@@ -13,15 +13,15 @@
   <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32" />
   <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
   <link rel="preload" href="audio/narration.json" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-00.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-01.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-02.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-03.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-04.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-05.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-06.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-07.mp3" as="fetch" crossorigin />
-  <link rel="preload" href="audio/seg-08.mp3" as="fetch" crossorigin />
+  <link rel="preload" href="audio/seg-00.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-01.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-02.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-03.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-04.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-05.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-06.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-07.mp3" as="audio" type="audio/mpeg" />
+  <link rel="preload" href="audio/seg-08.mp3" as="audio" type="audio/mpeg" />
   <style>
     :root {
       --bg: #0c1220;
@@ -507,6 +507,7 @@
       font-size: 22px;
       font-weight: 750;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     body.loading .loader,
@@ -524,7 +525,7 @@
       </div>
 
       <section class="scene active" data-start="0">
-        <div class="kicker">Backend interviews</div>
+        <div class="kicker">HTTP status codes</div>
         <h1>Read the first digit.</h1>
         <p class="lede">HTTP status codes look like trivia. The first number already tells you whose problem it is.</p>
         <div class="hook-digits">
@@ -687,28 +688,70 @@
     let playing = false;
     let audioUnlocked = false;
     let startingPlayback = false;
+    let lastGestureStart = 0;
+
+    const SILENT_WAV =
+      "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+    function promotePlaybackSession() {
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch (_) {}
+    }
+
+    function makeClip(src) {
+      const el = document.createElement("audio");
+      el.preload = "auto";
+      el.playsInline = true;
+      el.setAttribute("playsinline", "");
+      el.setAttribute("webkit-playsinline", "");
+      el.src = src;
+      return el;
+    }
+
+    function waitForClip(el, file) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        const finish = (err) => {
+          if (settled) return;
+          settled = true;
+          clearInterval(poll);
+          clearTimeout(timer);
+          el.removeEventListener("loadedmetadata", onReady);
+          el.removeEventListener("loadeddata", onReady);
+          el.removeEventListener("canplay", onReady);
+          el.removeEventListener("error", onError);
+          if (err) reject(err);
+          else resolve(el);
+        };
+        const onReady = () => {
+          if (el.readyState >= 1) finish();
+        };
+        const onError = () => finish(new Error(`${file} failed`));
+        const poll = setInterval(onReady, 120);
+        const timer = setTimeout(() => {
+          if (el.readyState >= 1) finish();
+          else finish(new Error(`${file} timed out`));
+        }, 15000);
+        el.addEventListener("loadedmetadata", onReady);
+        el.addEventListener("loadeddata", onReady);
+        el.addEventListener("canplay", onReady);
+        el.addEventListener("error", onError);
+        el.load();
+        onReady();
+      });
+    }
 
     const voice = {
-      ctx: null,
       manifest: null,
+      clips: new Map(),
       buffers: new Map(),
-      activeSource: null,
+      primer: null,
+      activeEl: null,
       activeSegId: null,
       finishedSegs: new Set(),
       ready: false,
-
-      ensureContext() {
-        if (!this.ctx) {
-          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        return this.ctx;
-      },
-
-      decode(raw) {
-        const Decoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-        const decoder = new Decoder(1, 1, 44100);
-        return decoder.decodeAudioData(raw.slice(0));
-      },
+      unlocked: false,
 
       async load() {
         const manifest = await fetch("audio/narration.json").then((r) => {
@@ -718,46 +761,80 @@
         this.manifest = manifest;
         await Promise.all(
           manifest.segments.map(async (seg) => {
-            const res = await fetch(seg.file);
-            if (!res.ok) throw new Error(`${seg.file} missing`);
-            const raw = await res.arrayBuffer();
-            this.buffers.set(seg.id, await this.decode(raw));
+            const el = makeClip(seg.file);
+            this.clips.set(seg.id, el);
+            this.buffers.set(seg.id, el);
+            await waitForClip(el, seg.file);
           })
         );
         this.ready = true;
       },
 
       unlock() {
-        const ctx = this.ensureContext();
-        const resumePromise = ctx.state === "running" ? Promise.resolve() : ctx.resume();
-        try {
-          const silent = ctx.createBuffer(1, 1, 22050);
-          const source = ctx.createBufferSource();
-          source.buffer = silent;
-          source.connect(ctx.destination);
-          source.start(0);
-        } catch (_) {}
-        return Promise.resolve(resumePromise);
+        promotePlaybackSession();
+        if (!this.primer) {
+          this.primer = makeClip(SILENT_WAV);
+          this.primer.loop = true;
+        }
+        const jobs = [
+          this.primer.play().then(() => {
+            this.primer.pause();
+          }).catch(() => {}),
+        ];
+        for (const el of this.clips.values()) {
+          el.muted = true;
+          jobs.push(
+            el.play().then(() => {
+              el.pause();
+              try {
+                el.currentTime = 0;
+              } catch (_) {}
+              el.muted = false;
+            }).catch(() => {
+              el.muted = false;
+            })
+          );
+        }
+        return Promise.all(jobs).then(() => {
+          this.unlocked = true;
+          return true;
+        });
       },
 
-      unlockSoon() {
-        return Promise.race([
-          this.unlock().catch(() => {}),
-          new Promise((resolve) => setTimeout(resolve, 300)),
-        ]);
+      async tryAutoplay() {
+        promotePlaybackSession();
+        const first = this.manifest && this.clips.get(this.manifest.segments[0].id);
+        if (!first) return false;
+        try {
+          await first.play();
+          this.unlocked = true;
+          return true;
+        } catch (_) {
+          try {
+            first.pause();
+            first.currentTime = 0;
+          } catch (_) {}
+          return false;
+        }
       },
 
       resetSession() {
         this.stop();
         this.finishedSegs.clear();
+        for (const el of this.clips.values()) {
+          try {
+            el.pause();
+            el.currentTime = 0;
+          } catch (_) {}
+        }
       },
 
       stop() {
-        if (this.activeSource) {
+        if (this.activeEl) {
           try {
-            this.activeSource.stop();
+            this.activeEl.pause();
           } catch (_) {}
-          this.activeSource = null;
+          this.activeEl = null;
         }
         this.activeSegId = null;
       },
@@ -773,39 +850,50 @@
       tick(t, isPlaying) {
         if (!this.ready) return;
         if (!isPlaying) {
-          if (this.activeSource) this.stop();
+          if (this.activeEl) this.stop();
           return;
         }
 
         const seg = this.segmentAt(t);
         const offset = Math.max(0, t - seg.start);
-        const buffer = this.buffers.get(seg.id);
+        const el = this.clips.get(seg.id);
         const slotLeft = seg.end - t;
-        if (!buffer || slotLeft <= 0.05) {
+        if (!el || slotLeft <= 0.05) {
           if (this.activeSegId === seg.id) this.stop();
           return;
         }
 
-        const remainInBuffer = buffer.duration - offset;
-        if (remainInBuffer <= 0.05 || this.finishedSegs.has(seg.id)) {
+        const duration = Number.isFinite(el.duration) ? el.duration : seg.duration;
+        const remainInClip = duration - offset;
+        if (remainInClip <= 0.05 || this.finishedSegs.has(seg.id)) {
           if (this.activeSegId === seg.id) this.stop();
-          if (remainInBuffer <= 0.05) this.finishedSegs.add(seg.id);
+          if (remainInClip <= 0.05) this.finishedSegs.add(seg.id);
           return;
         }
 
-        const playDuration = Math.min(remainInBuffer, slotLeft);
-        if (this.activeSegId === seg.id && this.activeSource) return;
+        if (this.activeSegId === seg.id && this.activeEl === el) {
+          if (el.paused) {
+            const playAttempt = el.play();
+            if (playAttempt) playAttempt.catch(() => {});
+          } else if (Math.abs(el.currentTime - offset) > 0.4) {
+            try {
+              el.currentTime = offset;
+            } catch (_) {}
+          }
+          return;
+        }
 
         this.stop();
         this.activeSegId = seg.id;
-        const source = this.ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(this.ctx.destination);
-        source.start(0, offset, playDuration);
-        this.activeSource = source;
-        source.onended = () => {
-          if (this.activeSource === source) {
-            this.activeSource = null;
+        this.activeEl = el;
+        try {
+          el.currentTime = offset;
+        } catch (_) {}
+        const playAttempt = el.play();
+        if (playAttempt) playAttempt.catch(() => {});
+        el.onended = () => {
+          if (this.activeEl === el) {
+            this.activeEl = null;
             this.activeSegId = null;
             this.finishedSegs.add(seg.id);
           }
@@ -836,9 +924,8 @@
     }
 
     function unlockFromGesture() {
-      const resumePromise = voice.unlock();
-      return Promise.resolve(resumePromise).then(() => {
-        audioUnlocked = voice.ctx?.state === "running";
+      return Promise.resolve(voice.unlock()).then(() => {
+        audioUnlocked = true;
         return audioUnlocked;
       }).catch(() => false);
     }
@@ -846,11 +933,8 @@
     async function unlockAudio() {
       const ok = await voiceReady;
       if (ok === false || !voice.ready) return false;
-      voice.ensureContext();
-      if (voice.ctx.state !== "running") {
-        await voice.unlockSoon();
-      }
-      audioUnlocked = voice.ctx?.state === "running";
+      await voice.unlock();
+      audioUnlocked = true;
       return audioUnlocked;
     }
 
@@ -862,7 +946,9 @@
     }
 
     async function startFromGesture() {
-      if (startingPlayback) return;
+      const now = performance.now();
+      if (startingPlayback || now - lastGestureStart < 800) return;
+      lastGestureStart = now;
       startingPlayback = true;
       try {
         const unlocking = unlockFromGesture();
@@ -908,8 +994,8 @@
         beginPlayback();
         return;
       }
-      await voice.unlockSoon();
-      if (voice.ctx.state === "running") {
+      const autoplayed = await voice.tryAutoplay();
+      if (autoplayed) {
         audioUnlocked = true;
         hideGate();
         beginPlayback();
@@ -1020,7 +1106,13 @@
     });
 
     document.addEventListener("pointerdown", onGesture);
+    document.addEventListener("touchend", onGesture, { passive: true });
     document.addEventListener("keydown", onGesture);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !playing || !audioUnlocked || !voice.activeEl) return;
+      const playAttempt = voice.activeEl.play();
+      if (playAttempt) playAttempt.catch(() => {});
+    });
 
     window.__audioUnlocked = () => audioUnlocked;
     window.__voiceReady = voiceReady;
