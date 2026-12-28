@@ -474,19 +474,46 @@
     body.record .controls { display: none; }
 
     .loader {
-      position: absolute;
+      position: fixed;
       inset: 0;
       display: none;
       place-items: center;
-      background: rgba(7, 11, 20, 0.72);
-      z-index: 12;
+      background: rgba(7, 11, 20, 0.78);
+      z-index: 30;
       color: var(--text);
+      padding: 24px;
+    }
+
+    .loader-card {
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .loader-card p {
       font-size: 28px;
       letter-spacing: 0.04em;
     }
 
-    body.loading .loader { display: grid; }
-    body.loading .controls { pointer-events: none; opacity: 0.45; }
+    #playBtn {
+      border: 0;
+      background: var(--gold);
+      color: #1a1408;
+      min-width: 168px;
+      min-height: 56px;
+      padding: 0 28px;
+      border-radius: 14px;
+      font-size: 22px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    body.loading .loader,
+    body.needs-play .loader { display: grid; }
+    body.loading .controls,
+    body.needs-play .controls { pointer-events: none; opacity: 0.45; }
+    body.record .loader { display: none; }
   </style>
 </head>
 <body class="loading">
@@ -617,7 +644,13 @@
       </div>
       <div class="caption" id="caption">Read the first digit. HTTP status codes look like trivia, but the fir…</div>
       <div class="progress"><i id="bar"></i></div>
-      <div class="loader" id="loader" role="status" aria-live="polite">Loading narration…</div>
+    </div>
+  </div>
+
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader-card">
+      <p id="loaderText">Loading narration…</p>
+      <button id="playBtn" type="button" hidden>Play</button>
     </div>
   </div>
 
@@ -633,6 +666,9 @@
     const timer = document.getElementById("timer");
     const stage = document.getElementById("stage");
     const replayBtn = document.getElementById("replayBtn");
+    const loaderText = document.getElementById("loaderText");
+    const playBtn = document.getElementById("playBtn");
+    const recordMode = new URLSearchParams(location.search).has("record");
 
     const captions = [
       [0, "Read the first digit. HTTP status codes look like trivia, but the fir…"],
@@ -650,6 +686,7 @@
     let pausedAt = 0;
     let playing = false;
     let audioUnlocked = false;
+    let startingPlayback = false;
 
     const voice = {
       ctx: null,
@@ -680,7 +717,15 @@
 
       unlock() {
         if (!this.ctx) return Promise.resolve();
-        return this.ctx.state === "suspended" ? this.ctx.resume() : Promise.resolve();
+        const resumePromise = this.ctx.state === "running" ? Promise.resolve() : this.ctx.resume();
+        try {
+          const silent = this.ctx.createBuffer(1, 1, 22050);
+          const source = this.ctx.createBufferSource();
+          source.buffer = silent;
+          source.connect(this.ctx.destination);
+          source.start(0);
+        } catch (_) {}
+        return resumePromise;
       },
 
       resetSession() {
@@ -756,14 +801,32 @@
       return false;
     });
 
-    async function ensureVoiceReady() {
-      await voice.unlock();
-      const ok = await voiceReady;
-      return ok !== false && voice.ready;
+    function hideGate() {
+      document.body.classList.remove("loading");
+      document.body.classList.remove("needs-play");
+      loaderEl.hidden = true;
+      playBtn.hidden = true;
+    }
+
+    function showPlayGate() {
+      document.body.classList.remove("loading");
+      document.body.classList.add("needs-play");
+      loaderEl.hidden = false;
+      loaderText.textContent = "Tap Play to start with narration";
+      playBtn.hidden = false;
+    }
+
+    function unlockFromGesture() {
+      const resumePromise = voice.unlock();
+      return Promise.resolve(resumePromise).then(() => {
+        audioUnlocked = voice.ctx?.state === "running";
+        return audioUnlocked;
+      }).catch(() => false);
     }
 
     async function unlockAudio() {
-      if (!(await ensureVoiceReady())) return false;
+      const ok = await voiceReady;
+      if (ok === false || !voice.ready) return false;
       await voice.unlock();
       audioUnlocked = voice.ctx?.state === "running";
       return audioUnlocked;
@@ -776,25 +839,67 @@
       voice.resetSession();
     }
 
+    async function startFromGesture() {
+      if (startingPlayback) return;
+      startingPlayback = true;
+      try {
+        const unlocking = unlockFromGesture();
+        await voiceReady;
+        await unlocking;
+        if (!audioUnlocked) await unlockFromGesture();
+        hideGate();
+        beginPlayback();
+      } finally {
+        startingPlayback = false;
+      }
+    }
+
     async function startReplay() {
-      await voiceReady;
-      await unlockAudio();
-      beginPlayback();
+      if (startingPlayback) return;
+      startingPlayback = true;
+      try {
+        const unlocking = unlockFromGesture();
+        await voiceReady;
+        await unlocking;
+        if (!audioUnlocked) await unlockAudio();
+        hideGate();
+        beginPlayback();
+      } finally {
+        startingPlayback = false;
+      }
     }
 
     async function startWhenReady() {
-      await voiceReady;
-      document.body.classList.remove("loading");
-      loaderEl.hidden = true;
-      await unlockAudio();
-      beginPlayback();
+      const ok = await voiceReady;
+      if (ok === false || !voice.ready) {
+        hideGate();
+        beginPlayback();
+        return;
+      }
+      if (recordMode) {
+        hideGate();
+        await unlockAudio();
+        beginPlayback();
+        return;
+      }
+      const unlocked = await unlockAudio();
+      if (unlocked) {
+        hideGate();
+        beginPlayback();
+      } else {
+        showPlayGate();
+      }
     }
 
-    function onFirstGesture() {
-      unlockAudio();
+    function onGesture() {
+      if (document.body.classList.contains("needs-play")) {
+        startFromGesture();
+        return;
+      }
+      if (!audioUnlocked) unlockFromGesture();
     }
 
-    if (new URLSearchParams(location.search).has("record")) {
+    if (recordMode) {
       document.body.classList.add("record");
     }
 
@@ -878,12 +983,17 @@
       requestAnimationFrame(render);
     }
 
+    playBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      startFromGesture();
+    });
+
     replayBtn.addEventListener("click", () => {
       startReplay();
     });
 
-    document.addEventListener("pointerdown", onFirstGesture, { once: true });
-    document.addEventListener("keydown", onFirstGesture, { once: true });
+    document.addEventListener("pointerdown", onGesture);
+    document.addEventListener("keydown", onGesture);
 
     window.__audioUnlocked = () => audioUnlocked;
     window.__voiceReady = voiceReady;
